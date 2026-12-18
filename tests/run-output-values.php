@@ -12,7 +12,7 @@ function wp_register_ability( $name, $args ) { $GLOBALS['abilities'][$name] = $a
 function wc_rest_check_post_permissions( $type, $action ) { return 'product' === $type && 'create' === $action && ! empty( $GLOBALS['can_create'] ); }
 function current_user_can( ...$args ) { return true; }
 function wc_format_decimal( $value ) { return (string) $value; }
-function wc_get_product_types() { return array( 'simple' => 'Simple', 'variable' => 'Variable', 'custom' => 'Custom' ); }
+function wc_get_product_types() { return array( 'simple' => 'Simple', 'custom' => 'Custom', 'missing' => 'Unmapped' ); }
 function sanitize_text_field( $text ) { return $text; }
 function sanitize_key( $key ) { return $key; }
 class WP_Error {
@@ -29,10 +29,17 @@ class WC_Product {
 		throw new RuntimeException( 'Stop at the storage boundary.' );
 	}
 }
-class ExamplePass extends WC_Product {
+class WC_Product_Simple extends WC_Product {}
+class ExamplePass extends WC_Product_Simple {
 	public function get_type() { return 'custom'; }
 }
-function wc_get_product_object( $type ) { return 'custom' === $type ? new ExamplePass() : new WC_Product(); }
+class WC_Product_Factory {
+	public static function get_product_classname( $id, $type ) { return 'custom' === $type ? ExamplePass::class : WC_Product_Simple::class; }
+}
+function wc_get_product_object( $type ) {
+	$class = WC_Product_Factory::get_product_classname( 0, $type );
+	return new $class();
+}
 class WC_Order {
 	public function get_items() { return array( new ExampleOrderLine() ); }
 	public function get_item_subtotal( $item ) { return 10.0; }
@@ -70,10 +77,14 @@ $GLOBALS['can_create'] = false;
 if ( $permission() ) { fwrite( STDERR, "Editing permission alone must not grant product creation.\n" ); exit( 1 ); }
 $GLOBALS['can_create'] = true;
 if ( ! $permission() ) { fwrite( STDERR, "Native product creation permission must be honoured.\n" ); exit( 1 ); }
+$choices = $GLOBALS['abilities']['woocommerce-mcp/product-create']['input_schema']['properties']['product_type_alias']['enum'];
+if ( ! in_array( 'custom', $choices, true ) || ! in_array( 'digital', $choices, true ) || in_array( 'missing', $choices, true ) ) {
+	fwrite( STDERR, "Product creation must offer mapped types and exclude unmapped types.\n" ); exit( 1 );
+}
 $create = $GLOBALS['abilities']['woocommerce-mcp/product-create']['execute_callback'];
 $args = array( 'name' => 'Example', 'confirm_dangerous_action' => 'woocommerce-mcp/product-create' );
 $create( $args + array( 'product_type_alias' => 'custom' ) );
-$missing = $create( $args + array( 'product_type_alias' => 'variable' ) );
+$missing = $create( $args + array( 'product_type_alias' => 'missing' ) );
 if ( array( 'custom' ) !== ( $GLOBALS['save_attempts'] ?? array() ) || ! is_wp_error( $missing ) || 'mcp_wc_unsupported_product_type' !== $missing->code ) {
 	fwrite( STDERR, "Only the requested product type may reach storage, including extension classes.\n" ); exit( 1 );
 }

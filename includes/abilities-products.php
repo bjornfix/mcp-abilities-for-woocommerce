@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-function mcp_wc_product_type_aliases(): array {
+function mcp_wc_product_type_aliases( bool $creating = false ): array {
 	$aliases = array(
 		'physical'  => 'simple',
 		'virtual'   => 'simple',
@@ -22,6 +22,10 @@ function mcp_wc_product_type_aliases(): array {
 	);
 	if ( function_exists( 'wc_get_product_types' ) ) {
 		foreach ( array_keys( wc_get_product_types() ) as $type ) {
+			// A type without a class can still be queried, but cannot be created.
+			if ( $creating && 'simple' !== $type && \WC_Product_Simple::class === \WC_Product_Factory::get_product_classname( 0, $type ) ) {
+				continue;
+			}
 			$aliases[ $type ] = $type;
 		}
 	}
@@ -357,7 +361,7 @@ function mcp_wc_register_product_create(): void {
 			'properties'           => array(
 				'product_type_alias' => array(
 					'type'        => 'string',
-					'enum'        => array_keys( mcp_wc_product_type_aliases() ),
+					'enum'        => array_keys( mcp_wc_product_type_aliases( true ) ),
 					'default'     => 'physical',
 					'description' => 'Product type. Use the WC type name directly for extension types (subscription, booking, bundle, etc).',
 				),

@@ -289,7 +289,7 @@ wp plugin install mcp-abilities-for-woocommerce.zip --activate
 
 ### 0.2.18
 
-- Product creation now respects product classes registered by WooCommerce extensions.
+- Product creation now uses the classes registered by WooCommerce extensions and skips choices that lack a product class.
 - WooCommerce registers its own operations first. Older names remain available where free, without duplicate registrations or warnings for names WooCommerce uses.
 
 ### 0.2.17

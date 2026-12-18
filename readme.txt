@@ -62,7 +62,7 @@ System tools are disabled by default. Explicitly allow only required tool IDs th
 
 = 0.2.18 =
 
-* Use the product class WooCommerce selects for each product type. Stop before saving if the type does not match.
+* Use the product class WooCommerce selects, hide unmapped choices and stop before saving if the type does not match.
 * Let WooCommerce register its own operations first and keep available legacy names without duplicate registrations.
 
 = 0.2.17 =

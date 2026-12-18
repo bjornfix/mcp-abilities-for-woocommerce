@@ -3,7 +3,7 @@
  * Plugin Name: MCP Abilities for WooCommerce
  * Plugin URI: https://devenia.com/plugins/mcp-abilities-for-woocommerce/
  * Description: Comprehensive WooCommerce abilities for MCP. Products, orders, coupons, customers, reports, settings, reviews, shipping, tax, and webhooks.
- * Version: 0.2.17
+ * Version: 0.2.18
  * Author: basicus
  * Author URI: https://profiles.wordpress.org/basicus/
  * License: GPL-2.0+
@@ -509,15 +509,19 @@ function mcp_register_woocommerce_abilities(): void {
 	mcp_wc_register_review_abilities();
 	mcp_wc_register_administration_abilities();
 }
-add_action( 'wp_abilities_api_init', 'mcp_register_woocommerce_abilities' );
+// Let WooCommerce register its own names before we offer legacy aliases.
+add_action( 'wp_abilities_api_init', 'mcp_register_woocommerce_abilities', 20 );
 
 add_action( 'admin_init', 'mcp_wc_check_dependencies' );
 add_action( 'admin_notices', static function (): void {
 	if ( ! current_user_can( 'manage_options' ) ) { return; }
-	$skipped = MCP_WC_Ability_Execution_Module::skipped_aliases();
+	$skipped = array_filter(
+		array_keys( MCP_WC_Ability_Execution_Module::skipped_aliases() ),
+		static fn( string $name ): bool => str_starts_with( $name, MCP_WC_Ability_Execution_Module::CANONICAL_NAMESPACE )
+	);
 	if ( array() === $skipped ) { return; }
 	echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'MCP Abilities for WooCommerce:', 'mcp-abilities-for-woocommerce' ) . '</strong> ';
-	/* translators: %d: number of legacy compatibility aliases skipped because another component owns the name. */
-	echo esc_html( sprintf( _n( '%d compatibility alias was not registered because another component owns that name.', '%d compatibility aliases were not registered because another component owns those names.', count( $skipped ), 'mcp-abilities-for-woocommerce' ), count( $skipped ) ) );
+	/* translators: %d: number of conflicting ability names. */
+	echo esc_html( sprintf( _n( '%d ability could not be registered because its name is already in use.', '%d abilities could not be registered because their names are already in use.', count( $skipped ), 'mcp-abilities-for-woocommerce' ), count( $skipped ) ) );
 	echo '</p></div>';
 } );

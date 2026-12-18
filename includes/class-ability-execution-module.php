@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class MCP_WC_Ability_Execution_Module {
-	private const CANONICAL_NAMESPACE = 'woocommerce-mcp/';
+	public const CANONICAL_NAMESPACE = 'woocommerce-mcp/';
 
 	/** @var array<string,string> */
 	private static array $skipped_aliases = array();

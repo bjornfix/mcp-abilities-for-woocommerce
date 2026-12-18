@@ -2,13 +2,37 @@
 /** Verify public output values for native product types and multi-quantity lines. */
 declare( strict_types=1 );
 define( 'ABSPATH', __DIR__ . '/' );
-function add_action( ...$args ) {}
+function add_action( $hook, $callback, $priority = 10 ) {
+	if ( 'wp_abilities_api_init' === $hook && 'mcp_register_woocommerce_abilities' === $callback ) {
+		$GLOBALS['registration_priority'] = $priority;
+	}
+}
 function wp_has_ability( $name ) { return isset( $GLOBALS['abilities'][$name] ); }
 function wp_register_ability( $name, $args ) { $GLOBALS['abilities'][$name] = $args; }
 function wc_rest_check_post_permissions( $type, $action ) { return 'product' === $type && 'create' === $action && ! empty( $GLOBALS['can_create'] ); }
 function current_user_can( ...$args ) { return true; }
 function wc_format_decimal( $value ) { return (string) $value; }
 function wc_get_product_types() { return array( 'simple' => 'Simple', 'variable' => 'Variable', 'custom' => 'Custom' ); }
+function sanitize_text_field( $text ) { return $text; }
+function sanitize_key( $key ) { return $key; }
+class WP_Error {
+	public function __construct( public string $code ) {}
+}
+function is_wp_error( $value ) { return $value instanceof WP_Error; }
+class WC_Product {
+	public function get_type() { return 'simple'; }
+	public function get_id() { return 0; }
+	public function set_name( $name ) {}
+	public function set_status( $status ) {}
+	public function save() {
+		$GLOBALS['save_attempts'][] = $this->get_type();
+		throw new RuntimeException( 'Stop at the storage boundary.' );
+	}
+}
+class ExamplePass extends WC_Product {
+	public function get_type() { return 'custom'; }
+}
+function wc_get_product_object( $type ) { return 'custom' === $type ? new ExamplePass() : new WC_Product(); }
 class WC_Order {
 	public function get_items() { return array( new ExampleOrderLine() ); }
 	public function get_item_subtotal( $item ) { return 10.0; }
@@ -36,6 +60,9 @@ class ExampleRefundLine extends ExampleOrderLine {
 	public function get_total() { return '-24'; }
 }
 require dirname( __DIR__ ) . '/mcp-abilities-for-woocommerce.php';
+if ( ( $GLOBALS['registration_priority'] ?? 0 ) <= 10 ) {
+	fwrite( STDERR, "WooCommerce must register its own abilities at the default priority first.\n" ); exit( 1 );
+}
 mcp_wc_register_product_create();
 mcp_wc_register_product_update();
 $permission = $GLOBALS['abilities']['woocommerce-mcp/product-create']['permission_callback'];
@@ -43,6 +70,13 @@ $GLOBALS['can_create'] = false;
 if ( $permission() ) { fwrite( STDERR, "Editing permission alone must not grant product creation.\n" ); exit( 1 ); }
 $GLOBALS['can_create'] = true;
 if ( ! $permission() ) { fwrite( STDERR, "Native product creation permission must be honoured.\n" ); exit( 1 ); }
+$create = $GLOBALS['abilities']['woocommerce-mcp/product-create']['execute_callback'];
+$args = array( 'name' => 'Example', 'confirm_dangerous_action' => 'woocommerce-mcp/product-create' );
+$create( $args + array( 'product_type_alias' => 'custom' ) );
+$missing = $create( $args + array( 'product_type_alias' => 'variable' ) );
+if ( array( 'custom' ) !== ( $GLOBALS['save_attempts'] ?? array() ) || ! is_wp_error( $missing ) || 'mcp_wc_unsupported_product_type' !== $missing->code ) {
+	fwrite( STDERR, "Only the requested product type may reach storage, including extension classes.\n" ); exit( 1 );
+}
 foreach ( $GLOBALS['abilities'] as $name => $ability ) {
 	$schema = $ability['input_schema'];
 	foreach ( $schema['required'] as $key ) {

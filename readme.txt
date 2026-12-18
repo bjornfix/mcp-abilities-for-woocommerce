@@ -2,10 +2,10 @@
 Contributors: basicus
 Tags: woocommerce, mcp, abilities, ai, automation
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 Requires Plugins: woocommerce
-Stable tag: 0.2.17
+Stable tag: 0.2.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,11 @@ Not by default. Add only specific approved keys through the `mcp_wc_allowed_prot
 System tools are disabled by default. Explicitly allow only required tool IDs through the `mcp_wc_allowed_system_tools` filter.
 
 == Changelog ==
+
+= 0.2.18 =
+
+* Use the product class WooCommerce selects for each product type. Stop before saving if the type does not match.
+* Let WooCommerce register its own operations first and keep available legacy names without duplicate registrations.
 
 = 0.2.17 =
 * Add one dismissible Plugins-screen reminder when Devenia MCP Updater is missing or inactive, with persistent install or activate links. Automatic updates remain your choice in WordPress.

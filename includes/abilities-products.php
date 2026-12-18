@@ -451,23 +451,11 @@ function mcp_wc_register_product_create(): void {
 			$alias   = $input['product_type_alias'] ?? 'physical';
 			$wc_type = mcp_wc_map_product_type_alias( $alias );
 
-			$class_map = array(
-				'simple'   => \WC_Product_Simple::class,
-				'variable' => \WC_Product_Variable::class,
-				'grouped'  => \WC_Product_Grouped::class,
-				'external' => \WC_Product_External::class,
-			);
-
-			if ( isset( $class_map[ $wc_type ] ) ) {
-				$classname = $class_map[ $wc_type ];
-			} else {
-				$classname = 'WC_Product_' . implode( '_', array_map( 'ucfirst', explode( '-', str_replace( '_', '-', $wc_type ) ) ) );
-				if ( ! class_exists( $classname ) ) {
-					return mcp_wc_error( 'mcp_wc_unsupported_product_type', 'The requested product type is not provided by WooCommerce or an active extension.' );
-				}
+			// WooCommerce can return a simple product when the requested type has no class.
+			$product = wc_get_product_object( $wc_type );
+			if ( ! $product instanceof \WC_Product || $product->get_type() !== $wc_type ) {
+				return mcp_wc_error( 'mcp_wc_unsupported_product_type', 'The requested product type is not provided by WooCommerce or an active extension.' );
 			}
-
-			$product = new $classname();
 
 			$product->set_name( sanitize_text_field( $input['name'] ) );
 

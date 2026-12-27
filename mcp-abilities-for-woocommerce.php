@@ -3,7 +3,7 @@
  * Plugin Name: MCP Abilities for WooCommerce
  * Plugin URI: https://devenia.com/plugins/mcp-abilities-for-woocommerce/
  * Description: Comprehensive WooCommerce abilities for MCP. Products, orders, coupons, customers, reports, settings, reviews, shipping, tax, and webhooks.
- * Version: 0.2.18
+ * Version: 0.2.19
  * Author: basicus
  * Author URI: https://profiles.wordpress.org/basicus/
  * License: GPL-2.0+
@@ -44,15 +44,18 @@ function mcp_wc_check_dependencies(): bool {
  * Check if WooCommerce is active.
  */
 function mcp_wc_is_active(): bool {
-	return class_exists( 'WooCommerce' ) || function_exists( 'WC' );
+	return ( class_exists( 'WooCommerce' ) || function_exists( 'WC' ) )
+		&& function_exists( 'get_woocommerce_currency' )
+		&& function_exists( 'get_woocommerce_currency_symbol' )
+		&& function_exists( 'get_woocommerce_currencies' );
 }
 
 function mcp_wc_get_currency(): string {
-	return function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'USD';
+	return get_woocommerce_currency();
 }
 
 function mcp_wc_get_currency_symbol(): string {
-	return function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '$';
+	return get_woocommerce_currency_symbol();
 }
 
 /**
@@ -128,9 +131,6 @@ function mcp_wc_product_types(): array {
  * @return array<int,string>
  */
 function mcp_wc_currency_codes(): array {
-	if ( ! function_exists( 'get_woocommerce_currencies' ) ) {
-		return array( 'USD', 'EUR', 'GBP', 'NOK', 'SEK', 'DKK' );
-	}
 	return array_keys( get_woocommerce_currencies() );
 }
 
@@ -138,6 +138,7 @@ function mcp_wc_currency_codes(): array {
  * Map agent-facing product type alias to WC product type.
  */
 function mcp_wc_map_product_type_alias( string $alias ): string {
+	require_once __DIR__ . '/includes/abilities-products.php';
 	$aliases = mcp_wc_product_type_aliases();
 	return $aliases[ $alias ] ?? $alias;
 }
@@ -476,29 +477,29 @@ function mcp_wc_paginated_schema( array $items_schema ): array {
  * @return void
  */
 require_once __DIR__ . '/includes/class-ability-execution-module.php';
-require_once __DIR__ . '/includes/class-order-lifecycle-module.php';
-require_once __DIR__ . '/includes/class-commerce-administration-module.php';
 
 function mcp_wc_register_ability( string $name, array $args ): void {
 	MCP_WC_Ability_Execution_Module::register( $name, $args );
 }
 
-require_once __DIR__ . '/includes/abilities-products.php';
-require_once __DIR__ . '/includes/abilities-orders.php';
-require_once __DIR__ . '/includes/abilities-coupons.php';
-require_once __DIR__ . '/includes/abilities-customers.php';
-require_once __DIR__ . '/includes/abilities-reports.php';
-require_once __DIR__ . '/includes/abilities-settings.php';
-require_once __DIR__ . '/includes/abilities-reviews.php';
-require_once __DIR__ . '/includes/abilities-administration.php';
-
 /**
  * Register WooCommerce abilities.
  */
 function mcp_register_woocommerce_abilities(): void {
-	if ( ! class_exists( 'WooCommerce' ) && ! function_exists( 'WC' ) ) {
+	if ( ! mcp_wc_is_active() ) {
 		return;
 	}
+
+	require_once __DIR__ . '/includes/class-order-lifecycle-module.php';
+	require_once __DIR__ . '/includes/class-commerce-administration-module.php';
+	require_once __DIR__ . '/includes/abilities-products.php';
+	require_once __DIR__ . '/includes/abilities-orders.php';
+	require_once __DIR__ . '/includes/abilities-coupons.php';
+	require_once __DIR__ . '/includes/abilities-customers.php';
+	require_once __DIR__ . '/includes/abilities-reports.php';
+	require_once __DIR__ . '/includes/abilities-settings.php';
+	require_once __DIR__ . '/includes/abilities-reviews.php';
+	require_once __DIR__ . '/includes/abilities-administration.php';
 
 	mcp_wc_register_product_abilities();
 	mcp_wc_register_order_abilities();

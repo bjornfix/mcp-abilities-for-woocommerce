@@ -1,13 +1,13 @@
 # MCP Abilities for WooCommerce
 
-[![Release](https://img.shields.io/badge/release-0.2.18-blue)](https://downloads.devenia.com/mcp-abilities-for-woocommerce.zip)
+[![Release](https://img.shields.io/badge/release-0.2.19-blue)](https://downloads.devenia.com/mcp-abilities-for-woocommerce.zip)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
 [![WordPress](https://img.shields.io/badge/WordPress-6.9%2B-21759b.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb4.svg)](https://www.php.net/)
 
 Put an AI assistant to work on your WooCommerce catalogue, orders and shop settings. Find the right product variant, prepare a stock correction, inspect an order or create a coupon through named operations that use WooCommerce data.
 
-**Stable version:** 0.2.18<br>
+**Stable version:** 0.2.19<br>
 **Tested with WordPress:** 7.2<br>
 **License:** GPL-2.0-or-later<br>
 **Tags:** woocommerce, mcp, abilities, ai, automation
@@ -286,6 +286,10 @@ wp plugin install mcp-abilities-for-woocommerce.zip --activate
 ```
 
 ## Recent Changes
+
+### 0.2.19
+
+- Load store management tools only when WooCommerce is available and WordPress registers abilities. Regular storefront requests skip the tool definitions. Store currencies and symbols come directly from WooCommerce.
 
 ### 0.2.18
 

@@ -12,6 +12,9 @@ function wp_register_ability( $name, $args ) { $GLOBALS['abilities'][$name] = $a
 function wc_rest_check_post_permissions( $type, $action ) { return 'product' === $type && 'create' === $action && ! empty( $GLOBALS['can_create'] ); }
 function current_user_can( ...$args ) { return true; }
 function wc_format_decimal( $value ) { return (string) $value; }
+function get_woocommerce_currency() { return 'XTS'; }
+function get_woocommerce_currency_symbol() { return 'TEST'; }
+function get_woocommerce_currencies() { return array( get_woocommerce_currency() => 'Test currency' ); }
 function wc_get_product_types() { return array( 'simple' => 'Simple', 'custom' => 'Custom', 'missing' => 'Unmapped' ); }
 function sanitize_text_field( $text ) { return $text; }
 function sanitize_key( $key ) { return $key; }
@@ -67,6 +70,8 @@ class ExampleRefundLine extends ExampleOrderLine {
 	public function get_total() { return '-24'; }
 }
 require dirname( __DIR__ ) . '/mcp-abilities-for-woocommerce.php';
+require_once dirname( __DIR__ ) . '/includes/abilities-products.php';
+require_once dirname( __DIR__ ) . '/includes/abilities-orders.php';
 if ( ( $GLOBALS['registration_priority'] ?? 0 ) <= 10 ) {
 	fwrite( STDERR, "WooCommerce must register its own abilities at the default priority first.\n" ); exit( 1 );
 }
@@ -95,6 +100,12 @@ foreach ( $GLOBALS['abilities'] as $name => $ability ) {
 			fwrite( STDERR, "$name requires a disallowed input: $key\n" ); exit( 1 );
 		}
 	}
+}
+if ( array( get_woocommerce_currency() ) !== mcp_wc_product_output_schema()['properties']['currency']['enum']
+	|| get_woocommerce_currency() !== mcp_wc_get_currency()
+	|| get_woocommerce_currency_symbol() !== mcp_wc_get_currency_symbol() ) {
+	fwrite( STDERR, "Product output must follow the store's native currencies.\n" );
+	exit( 1 );
 }
 $types = mcp_wc_product_output_schema()['properties']['type']['enum'];
 $items = mcp_wc_format_order_line_items( new WC_Order() );

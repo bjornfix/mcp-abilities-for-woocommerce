@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.0
 Requires Plugins: woocommerce
-Stable tag: 0.2.18
+Stable tag: 0.2.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,9 @@ Not by default. Add only specific approved keys through the `mcp_wc_allowed_prot
 System tools are disabled by default. Explicitly allow only required tool IDs through the `mcp_wc_allowed_system_tools` filter.
 
 == Changelog ==
+
+= 0.2.19 =
+* Load store management tools only when WooCommerce is available and WordPress registers abilities. Regular storefront requests skip the tool definitions. Store currencies and symbols come directly from WooCommerce.
 
 = 0.2.18 =
 
